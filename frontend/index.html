@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎫 WarTiket - Sistem Pemesanan Tiket</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 30px;
+    }
+
+    .logo {
+      font-size: 2rem;
+      font-weight: bold;
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .auth-buttons button {
+      padding: 10px 25px;
+      margin-left: 10px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .btn-login {
+      background: transparent;
+      border: 2px solid #e94560;
+      color: #e94560;
+    }
+
+    .btn-register {
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      color: white;
+    }
+
+    .btn-login:hover, .btn-register:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+    }
+
+    /* Server Info Badge */
+    .server-badge {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.8);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 12px;
+      z-index: 1000;
+    }
+
+    .server-badge.online {
+      border: 2px solid #4ade80;
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 60px 0;
+    }
+
+    .hero h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+    }
+
+    .hero p {
+      font-size: 1.2rem;
+      color: #a0a0a0;
+      margin-bottom: 30px;
+    }
+
+    /* Events Grid */
+    .events-section {
+      margin-top: 40px;
+    }
+
+    .section-title {
+      font-size: 1.8rem;
+      margin-bottom: 25px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 25px;
+    }
+
+    .event-card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      overflow: hidden;
+      transition: all 0.3s;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .event-card:hover {
+      transform: translateY(-10px);
+      border-color: #e94560;
+      box-shadow: 0 20px 40px rgba(233, 69, 96, 0.2);
+    }
+
+    .event-image {
+      height: 200px;
+      background: linear-gradient(45deg, #e94560, #ff6b6b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+    }
+
+    .event-details {
+      padding: 25px;
+    }
+
+    .event-name {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    .event-info {
+      color: #a0a0a0;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .event-price {
+      font-size: 1.3rem;
+      color: #4ade80;
+      margin: 15px 0;
+    }
+
+    .ticket-count {
+      display: inline-block;
+      background: rgba(233, 69, 96, 0.2);
+      color: #e94560;
+      padding: 5px 12px;
+      border-radius: 15px;
+      font-size: 0.9rem;
+      margin-bottom: 15px;
+    }
+
+    .btn-book {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-book:hover {
+      transform: scale(1.02);
+      box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+    }
+
+    .btn-book:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #1a1a2e;
+      border-radius: 20px;
+      padding: 40px;
+      width: 100%;
+      max-width: 450px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-title {
+      font-size: 1.8rem;
+      margin-bottom: 25px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #a0a0a0;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      color: white;
+      font-size: 1rem;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: #e94560;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-close {
+      width: 100%;
+      padding: 15px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* Alert */
+    .alert {
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .alert.success {
+      background: rgba(74, 222, 128, 0.2);
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      display: block;
+    }
+
+    .alert.error {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      display: block;
+    }
+
+    /* User Info */
+    .user-info {
+      display: none;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .user-info.active {
+      display: flex;
+    }
+
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    .btn-logout {
+      padding: 10px 20px;
+      background: transparent;
+      border: 1px solid #e94560;
+      color: #e94560;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    /* Bookings Section */
+    .bookings-section {
+      margin-top: 50px;
+      display: none;
+    }
+
+    .bookings-section.active {
+      display: block;
+    }
+
+    .booking-card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .booking-status {
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+    }
+
+    .booking-status.pending {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+    }
+
+    .booking-status.paid {
+      background: rgba(74, 222, 128, 0.2);
+      color: #4ade80;
+    }
+
+    .btn-pay {
+      padding: 10px 25px;
+      background: #4ade80;
+      border: none;
+      border-radius: 20px;
+      color: #000;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 50px;
+      color: #a0a0a0;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #e94560;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* War Banner */
+    .war-banner {
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      padding: 15px;
+      text-align: center;
+      font-weight: 600;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+  </style>
+</head>
+<body>
+  <div class="war-banner">
+    ⚡ WAR TIKET SEDANG BERLANGSUNG! Siapkan jari Anda! ⚡
+  </div>
+
+  <div class="server-badge online" id="serverBadge">
+    🟢 Server: Loading...
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="logo">🎫 WarTiket</div>
+      <div class="auth-buttons" id="authButtons">
+        <button class="btn-login" onclick="showModal('loginModal')">Login</button>
+        <button class="btn-register" onclick="showModal('registerModal')">Daftar</button>
+      </div>
+      <div class="user-info" id="userInfo">
+        <div class="user-avatar" id="userAvatar">U</div>
+        <span id="userName">User</span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>🔥 Dapatkan Tiket Impianmu!</h1>
+      <p>Sistem booking tiket yang cepat, aman, dan reliable. Siap tempur di war tiket!</p>
+    </section>
+
+    <div id="alertContainer"></div>
+
+    <section class="events-section">
+      <h2 class="section-title">🎪 Event Tersedia</h2>
+      <div class="events-grid" id="eventsGrid">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Memuat event...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bookings-section" id="bookingsSection">
+      <h2 class="section-title">📋 Booking Saya</h2>
+      <div id="bookingsList"></div>
+    </section>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal" id="loginModal">
+    <div class="modal-content">
+      <h2 class="modal-title">🔐 Login</h2>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="Password">
+        </div>
+        <button type="submit" class="btn-submit">Login</button>
+        <button type="button" class="btn-close" onclick="closeModal('loginModal')">Tutup</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div class="modal" id="registerModal">
+    <div class="modal-content">
+      <h2 class="modal-title">📝 Daftar Akun</h2>
+      <form id="registerForm">
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="registerName" required placeholder="Nama Anda">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="registerEmail" required placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="registerPassword" required placeholder="Min. 6 karakter">
+        </div>
+        <button type="submit" class="btn-submit">Daftar</button>
+        <button type="button" class="btn-close" onclick="closeModal('registerModal')">Tutup</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Booking Modal -->
+  <div class="modal" id="bookingModal">
+    <div class="modal-content">
+      <h2 class="modal-title">🎟️ Pesan Tiket</h2>
+      <div id="bookingEventInfo"></div>
+      <form id="bookingForm">
+        <input type="hidden" id="bookingEventId">
+        <div class="form-group">
+          <label>Kategori Tiket</label>
+          <select id="bookingCategory" required>
+            <option value="">Pilih kategori</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Jumlah Tiket (Max 4)</label>
+          <select id="bookingQuantity" required>
+            <option value="1">1 Tiket</option>
+            <option value="2">2 Tiket</option>
+            <option value="3">3 Tiket</option>
+            <option value="4">4 Tiket</option>
+          </select>
+        </div>
+        <div id="bookingTotal" style="font-size: 1.3rem; color: #4ade80; margin: 15px 0;"></div>
+        <button type="submit" class="btn-submit">⚡ BOOK SEKARANG!</button>
+        <button type="button" class="btn-close" onclick="closeModal('bookingModal')">Batal</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = '';
+    let token = localStorage.getItem('token');
+    let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+    let ticketPrices = {};
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      checkServerStatus();
+      loadEvents();
+      updateAuthUI();
+      
+      if (token) {
+        loadBookings();
+      }
+
+      // Auto refresh events setiap 5 detik
+      setInterval(loadEvents, 5000);
+      setInterval(checkServerStatus, 3000);
+    });
+
+    // Check server status
+    async function checkServerStatus() {
+      try {
+        const res = await fetch(`${API_URL}/api/server-info`);
+        const data = await res.json();
+        document.getElementById('serverBadge').innerHTML = `🟢 ${data.server}`;
+      } catch (error) {
+        document.getElementById('serverBadge').innerHTML = '🔴 Offline';
+      }
+    }
+
+    // Load events
+    async function loadEvents() {
+      try {
+        const res = await fetch(`${API_URL}/api/events`);
+        const data = await res.json();
+        
+        if (data.events && data.events.length > 0) {
+          renderEvents(data.events);
+        } else {
+          document.getElementById('eventsGrid').innerHTML = `
+            <div class="loading">
+              <p>Belum ada event tersedia</p>
+            </div>
+          `;
+        }
+      } catch (error) {
+        console.error('Error loading events:', error);
+      }
+    }
+
+    // Render events
+    function renderEvents(events) {
+      const grid = document.getElementById('eventsGrid');
+      grid.innerHTML = events.map(event => `
+        <div class="event-card">
+          <div class="event-image">🎤</div>
+          <div class="event-details">
+            <h3 class="event-name">${event.name}</h3>
+            <p class="event-info">📅 ${new Date(event.event_date).toLocaleDateString('id-ID', { 
+              weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            })}</p>
+            <p class="event-info">📍 ${event.venue}</p>
+            <span class="ticket-count">🎫 ${event.available_tickets || 0} tiket tersedia</span>
+            <p class="event-price">Mulai dari Rp ${Number(event.min_price || 0).toLocaleString('id-ID')}</p>
+            <button class="btn-book" onclick="openBookingModal(${event.id})" ${!token ? 'disabled' : ''}>
+              ${token ? '⚡ BOOK SEKARANG!' : '🔒 Login untuk booking'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Modal functions
+    function showModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    // Alert function
+    function showAlert(message, type) {
+      const container = document.getElementById('alertContainer');
+      container.innerHTML = `<div class="alert ${type}">${message}</div>`;
+      setTimeout(() => container.innerHTML = '', 5000);
+    }
+
+    // Auth UI
+    function updateAuthUI() {
+      if (token && currentUser) {
+        document.getElementById('authButtons').style.display = 'none';
+        document.getElementById('userInfo').classList.add('active');
+        document.getElementById('userName').textContent = currentUser.name;
+        document.getElementById('userAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+        document.getElementById('bookingsSection').classList.add('active');
+      } else {
+        document.getElementById('authButtons').style.display = 'block';
+        document.getElementById('userInfo').classList.remove('active');
+        document.getElementById('bookingsSection').classList.remove('active');
+      }
+    }
+
+    // Login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      try {
+        const res = await fetch(`${API_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          token = data.token;
+          currentUser = data.user;
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(currentUser));
+          closeModal('loginModal');
+          updateAuthUI();
+          loadEvents();
+          loadBookings();
+          showAlert('Login berhasil! Selamat berburu tiket! 🎉', 'success');
+        } else {
+          showAlert(data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('Terjadi kesalahan', 'error');
+      }
+    });
+
+    // Register
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      try {
+        const res = await fetch(`${API_URL}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('registerName').value,
+            email: document.getElementById('registerEmail').value,
+            password: document.getElementById('registerPassword').value
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          token = data.token;
+          currentUser = data.user;
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(currentUser));
+          closeModal('registerModal');
+          updateAuthUI();
+          loadEvents();
+          showAlert('Registrasi berhasil! Selamat datang! 🎉', 'success');
+        } else {
+          showAlert(data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('Terjadi kesalahan', 'error');
+      }
+    });
+
+    // Logout
+    function logout() {
+      token = null;
+      currentUser = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      updateAuthUI();
+      loadEvents();
+      showAlert('Logout berhasil', 'success');
+    }
+
+    // Open booking modal
+    async function openBookingModal(eventId) {
+      if (!token) {
+        showAlert('Silakan login terlebih dahulu', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/api/events/${eventId}`);
+        const data = await res.json();
+
+        document.getElementById('bookingEventId').value = eventId;
+        document.getElementById('bookingEventInfo').innerHTML = `
+          <h3 style="margin-bottom: 10px;">${data.event.name}</h3>
+          <p style="color: #a0a0a0; margin-bottom: 20px;">📅 ${new Date(data.event.event_date).toLocaleDateString('id-ID')}</p>
+        `;
+
+        const categorySelect = document.getElementById('bookingCategory');
+        ticketPrices = {};
+        categorySelect.innerHTML = '<option value="">Pilih kategori</option>' + 
+          data.tickets.map(t => {
+            ticketPrices[t.category] = t.price;
+            return `<option value="${t.category}">${t.category} - Rp ${Number(t.price).toLocaleString('id-ID')} (${t.available} tersedia)</option>`;
+          }).join('');
+
+        updateBookingTotal();
+        showModal('bookingModal');
+      } catch (error) {
+        showAlert('Gagal memuat detail event', 'error');
+      }
+    }
+
+    // Update total
+    function updateBookingTotal() {
+      const category = document.getElementById('bookingCategory').value;
+      const quantity = parseInt(document.getElementById('bookingQuantity').value);
+      const price = ticketPrices[category] || 0;
+      const total = price * quantity;
+      document.getElementById('bookingTotal').innerHTML = `Total: <strong>Rp ${total.toLocaleString('id-ID')}</strong>`;
+    }
+
+    document.getElementById('bookingCategory').addEventListener('change', updateBookingTotal);
+    document.getElementById('bookingQuantity').addEventListener('change', updateBookingTotal);
+
+    // Book ticket
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Memproses...';
+
+      try {
+        const res = await fetch(`${API_URL}/api/bookings`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            eventId: parseInt(document.getElementById('bookingEventId').value),
+            category: document.getElementById('bookingCategory').value,
+            quantity: parseInt(document.getElementById('bookingQuantity').value)
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          closeModal('bookingModal');
+          showAlert(`🎉 BERHASIL! Kode booking: ${data.booking.bookingCode}. Segera lakukan pembayaran!`, 'success');
+          loadEvents();
+          loadBookings();
+        } else {
+          showAlert(data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('Terjadi kesalahan saat booking', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '⚡ BOOK SEKARANG!';
+      }
+    });
+
+    // Load bookings
+    async function loadBookings() {
+      if (!token) return;
+
+      try {
+        const res = await fetch(`${API_URL}/api/bookings`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+
+        const list = document.getElementById('bookingsList');
+        if (data.bookings && data.bookings.length > 0) {
+          list.innerHTML = data.bookings.map(b => `
+            <div class="booking-card">
+              <div>
+                <h4>${b.event_name}</h4>
+                <p style="color: #a0a0a0;">Kode: ${b.booking_code}</p>
+                <p style="color: #a0a0a0;">${b.ticket_count} tiket - Rp ${Number(b.total_price).toLocaleString('id-ID')}</p>
+              </div>
+              <div style="text-align: right;">
+                <span class="booking-status ${b.status}">${b.status.toUpperCase()}</span>
+                ${b.status === 'pending' ? `<br><button class="btn-pay" onclick="payBooking(${b.id})" style="margin-top: 10px;">Bayar</button>` : ''}
+              </div>
+            </div>
+          `).join('');
+        } else {
+          list.innerHTML = '<p style="color: #a0a0a0;">Belum ada booking</p>';
+        }
+      } catch (error) {
+        console.error('Error loading bookings:', error);
+      }
+    }
+
+    // Pay booking
+    async function payBooking(bookingId) {
+      try {
+        const res = await fetch(`${API_URL}/api/bookings/${bookingId}/pay`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showAlert('✅ Pembayaran berhasil! Tiket Anda sudah dikonfirmasi.', 'success');
+          loadBookings();
+        } else {
+          showAlert(data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('Terjadi kesalahan saat pembayaran', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

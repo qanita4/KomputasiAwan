@@ -1,0 +1,229 @@
+services:
+  # ==========================================
+  # NGINX LOAD BALANCER
+  # ==========================================
+  nginx:
+    image: nginx:alpine
+    container_name: ticket-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - api1
+      - api2
+      - api3
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  # ==========================================
+  # API SERVERS (3 REPLICAS untuk Scalability)
+  # ==========================================
+  api1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ticket-api-1
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - SERVER_ID=api-1
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/ticketdb
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  api2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ticket-api-2
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - SERVER_ID=api-2
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/ticketdb
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  api3:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ticket-api-3
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - SERVER_ID=api-3
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/ticketdb
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  # ==========================================
+  # POSTGRESQL DATABASE
+  # ==========================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: ticket-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres123
+      - POSTGRES_DB=ticketdb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5433:5432"
+    networks:
+      - ticket-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ==========================================
+  # REDIS (Cache & Queue System)
+  # ==========================================
+  redis:
+    image: redis:7-alpine
+    container_name: ticket-redis
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - ticket-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ==========================================
+  # PROMETHEUS (Metrics Collection)
+  # ==========================================
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: ticket-prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  # ==========================================
+  # GRAFANA (Visualization Dashboard)
+  # ==========================================
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: ticket-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  # ==========================================
+  # NGINX EXPORTER (Nginx Metrics)
+  # ==========================================
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:0.11.0
+    container_name: ticket-nginx-exporter
+    command:
+      - '-nginx.scrape-uri=http://nginx:80/nginx_status'
+    depends_on:
+      - nginx
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  # ==========================================
+  # POSTGRES EXPORTER (Database Metrics)
+  # ==========================================
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: ticket-postgres-exporter
+    environment:
+      - DATA_SOURCE_NAME=postgresql://postgres:postgres123@postgres:5432/ticketdb?sslmode=disable
+    depends_on:
+      - postgres
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+  # ==========================================
+  # REDIS EXPORTER (Redis Metrics)
+  # ==========================================
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.55.0
+    container_name: ticket-redis-exporter
+    environment:
+      - REDIS_ADDR=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - ticket-network
+    restart: unless-stopped
+
+# ==========================================
+# NETWORKS
+# ==========================================
+networks:
+  ticket-network:
+    driver: bridge
+
+# ==========================================
+# VOLUMES (Persistent Data)
+# ==========================================
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
